@@ -1,0 +1,385 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+  .no-print { display: block; }
+</style>
+
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+
+      <div id="report-export">
+        <div class="text-center mb-4">
+          <img src="https://i.postimg.cc/Xr0kw5Tb/Whats-App-Image-2025-12-30-at-1-36-47-PM.jpg" 
+               alt="SecureScan Logo" 
+               style="height: 80px; margin-bottom: 15px; filter: drop-shadow(0 0 8px rgba(0, 255, 65, 0.5));">
+          <h2 style="color: var(--neon-green); text-transform: uppercase; letter-spacing: 2px;">
+            Scan Analysis Report
+          </h2>
+        </div>
+
+        <div class="terminal-window">
+          <div class="terminal-header">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span style="margin-left:auto; color:#aaa;">Target: {{ url }}</span>
+          </div>
+
+          <div class="terminal-body">
+
+            <h4 style="color: var(--neon-blue); border-bottom:1px solid #444; padding-bottom:10px;">
+              1. Server Intelligence
+            </h4>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-3">
+                <div style="border:1px solid #333; padding:15px; background:#0a0a0a; text-align:center;">
+                  <div style="color:#666; font-size:0.8rem;">Host</div>
+                  <div style="color:#fff; font-weight:bold;">{{ headers.host }}</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div style="border:1px solid #333; padding:15px; background:#0a0a0a; text-align:center;">
+                  <div style="color:#666; font-size:0.8rem;">Server</div>
+                  <div style="color:#fff; font-weight:bold;">{{ headers.server }}</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div style="border:1px solid #333; padding:15px; background:#0a0a0a; text-align:center;">
+                  <div style="color:#666; font-size:0.8rem;">Status</div>
+                  <div style="color:var(--neon-green); font-weight:bold;">{{ headers.status }}</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div style="border:1px solid #333; padding:15px; background:#0a0a0a; text-align:center;">
+                  <div style="color:#666; font-size:0.8rem;">Powered By</div>
+                  <div style="color:#fff; font-weight:bold;">{{ headers.powered }}</div>
+                </div>
+              </div>
+            </div>
+
+            <h4 style="color:#ff5f56; border-bottom:1px solid #444; padding-bottom:10px;">
+              2. Vulnerability Assessment
+            </h4>
+
+            <div class="table-responsive">
+              <table class="table table-dark table-hover" style="border:1px solid #333;">
+                <thead>
+                  <tr>
+                    <th>TEST MODULE</th>
+                    <th>STATUS / FINDINGS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Remote Code Execution (RCE)</td><td style="color:{% if 'Safe' in rce %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ rce }}</td></tr>
+                  <tr><td>Cross-Site Scripting (XSS)</td><td style="color:{% if 'Safe' in xss %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ xss }}</td></tr>
+                  <tr><td>SQL Injection</td><td style="color:{% if 'Safe' in sqli %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ sqli }}</td></tr>
+                  <tr><td>Command Injection</td><td style="color:{% if 'Safe' in command_injection %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ command_injection }}</td></tr>
+                  <tr><td>Directory Traversal</td><td style="color:{% if 'Safe' in directory_traversal %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ directory_traversal }}</td></tr>
+                  <tr><td>Server Misconfiguration</td><td style="color:{% if 'Safe' in server_misconfiguration %}var(--neon-green){% else %}#ff5f56{% endif %}; font-weight:bold;">{{ server_misconfiguration }}</td></tr>
+                  <tr><td>AI Threat Detection</td><td style="color:var(--neon-blue);">{{ ai_detection }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Only show Network Reconnaissance section if port scan was actually performed -->
+            {% if ports.open_ports != "Scan not requested" %}
+            <h4 style="color:#ffbd2e; border-bottom:1px solid #444; padding-bottom:10px;">
+              3. Network Reconnaissance
+            </h4>
+
+            <div style="background:#111; padding:15px; border-left:4px solid #ffbd2e;">
+              OPEN PORTS:
+              {% if ports.open_ports == "No open ports found." %}
+                <span style="color:var(--neon-green); font-weight:bold;">None</span>
+              {% else %}
+                <span style="color:#ff5f56; font-weight:bold;">{{ ports.open_ports|join:", " }}</span>
+              {% endif %}
+              <div style="font-size:0.8rem; color:#555;">Scan Duration: {{ ports.elapsed_time }}</div>
+            </div>
+            {% endif %}
+
+            <div class="text-center mt-5 no-print">
+              <button onclick="downloadPDF()" class="btn btn-success fw-bold" style="background: var(--neon-green); color: #000; border: none; padding: 12px 30px;">
+                <i class="fas fa-download"></i> Download PDF Report
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// Store data from Django template
+const reportData = {
+  url: "{{ url }}",
+  duration: "{{ ports.elapsed_time }}",
+  headers: {
+    host: "{{ headers.host }}",
+    server: "{{ headers.server }}",
+    status: "{{ headers.status }}",
+    powered: "{{ headers.powered }}"
+  },
+  vulnerabilities: {
+    rce: "{{ rce }}",
+    xss: "{{ xss }}",
+    sqli: "{{ sqli }}",
+    command_injection: "{{ command_injection }}",
+    directory_traversal: "{{ directory_traversal }}",
+    server_misconfiguration: "{{ server_misconfiguration }}",
+    ai_detection: "{{ ai_detection }}"
+  },
+  // Only include ports if scan was performed
+  {% if ports.open_ports != "Scan not requested" %}
+  ports: {
+    open_ports: {% if ports.open_ports == "No open ports found." %}"No open ports found."{% else %}{{ ports.open_ports|safe }}{% endif %},
+    elapsed_time: "{{ ports.elapsed_time }}"
+  }
+  {% endif %}
+};
+
+function formatNow(){
+  const now = new Date();
+  return now.toLocaleString('en-US', { 
+    month: 'long', 
+    day: 'numeric', 
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true 
+  });
+}
+
+async function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  
+  let yPos = 20;
+  
+  // Header with logo
+  doc.setDrawColor(0);
+  doc.setFillColor(240, 240, 240);
+  doc.rect(0, 0, 210, 40, 'F');
+  
+  // Add SecureScan logo to PDF
+  const logoImg = new Image();
+  logoImg.crossOrigin = "Anonymous";
+  logoImg.src = 'https://i.postimg.cc/Xr0kw5Tb/Whats-App-Image-2025-12-30-at-1-36-47-PM.jpg';
+  
+  // Wait for logo to load
+  await new Promise((resolve) => {
+    if (logoImg.complete) {
+      resolve();
+    } else {
+      logoImg.onload = resolve;
+    }
+  });
+  
+  // Add logo to PDF
+  doc.addImage(logoImg, 'JPEG', 15, 8, 25, 25);
+  
+  // Title
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 100, 0);
+  doc.text('SECURE SCAN', 50, 18);
+  
+  doc.setFontSize(14);
+  doc.setTextColor(0, 0, 0);
+  doc.text('SECURITY REPORT', 50, 25);
+  
+  // Divider line
+  doc.setDrawColor(200, 200, 200);
+  doc.line(15, 33, 195, 33);
+  
+  yPos = 45;
+  
+  // Target URL and Scan Date
+  doc.setFontSize(9);
+  doc.setTextColor(0, 0, 0);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Target URL:', 15, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(reportData.url, 40, yPos);
+  
+  doc.setFont('helvetica', 'bold');
+  doc.text('Scan Date:', 130, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(formatNow(), 152, yPos);
+  
+  yPos += 5;
+  doc.setFont('helvetica', 'bold');
+  doc.text('Duration:', 15, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.text(reportData.duration, 40, yPos);
+  
+  doc.setFont('helvetica', 'bold');
+  doc.text('Status:', 130, yPos);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(0, 128, 0);
+  doc.text('Completed', 152, yPos);
+  
+  yPos += 10;
+  
+  // 1. EXECUTIVE SUMMARY
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text('1. EXECUTIVE SUMMARY', 15, yPos);
+  yPos += 6;
+  
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  const summaryText = `SecureScan performed an automated vulnerability assessment on ${reportData.url}. This report outlines the security posture of the web application, highlighting detected vulnerabilities and server configurations.`;
+  const splitSummary = doc.splitTextToSize(summaryText, 180);
+  doc.text(splitSummary, 15, yPos);
+  yPos += splitSummary.length * 5 + 5;
+  
+  // 2. SERVER & NETWORK INFORMATION
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.text('2. SERVER & NETWORK INFORMATION', 15, yPos);
+  yPos += 8;
+  
+  // Server info table
+  doc.autoTable({
+    startY: yPos,
+    head: [['HOST', 'WEB SERVER', 'STATUS CODE', 'POWERED BY']],
+    body: [[
+      reportData.headers.host,
+      reportData.headers.server,
+      reportData.headers.status,
+      reportData.headers.powered
+    ]],
+    theme: 'plain',
+    styles: { 
+      fontSize: 9,
+      cellPadding: 3,
+      lineColor: [200, 200, 200],
+      lineWidth: 0.5
+    },
+    headStyles: { 
+      fillColor: [240, 240, 240],
+      textColor: [0, 0, 0],
+      fontStyle: 'bold'
+    },
+    margin: { left: 15, right: 15 }
+  });
+  
+  yPos = doc.lastAutoTable.finalY + 8;
+  
+  // Only include Open Ports section if ports data exists
+  if (reportData.ports) {
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('OPEN PORTS', 15, yPos);
+    yPos += 5;
+    doc.setFont('helvetica', 'normal');
+    
+    let portsText = reportData.ports.open_ports;
+    if (portsText === "No open ports found.") {
+      doc.setTextColor(0, 128, 0);
+      doc.text('None', 15, yPos);
+    } else {
+      doc.setTextColor(255, 0, 0);
+      // Handle array of ports
+      const portsDisplay = Array.isArray(portsText) ? portsText.join(', ') : portsText.toString();
+      doc.text('OPEN: ' + portsDisplay, 15, yPos);
+    }
+    
+    yPos += 10;
+  }
+  
+  // 3. VULNERABILITY ASSESSMENT
+  if (yPos > 250) {
+    doc.addPage();
+    yPos = 20;
+    
+    // Add logo to second page too
+    doc.addImage(logoImg, 'JPEG', 15, 8, 25, 25);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0, 100, 0);
+    doc.text('SECURE SCAN', 50, 18);
+    doc.setFontSize(14);
+    doc.setTextColor(0, 0, 0);
+    doc.text('SECURITY REPORT', 50, 25);
+  }
+  
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(0, 0, 0);
+  doc.text('3. VULNERABILITY ASSESSMENT', 15, yPos);
+  yPos += 8;
+  
+  // Vulnerability table
+  const vulnData = [
+    ['Remote Code Execution (RCE)', reportData.vulnerabilities.rce],
+    ['Cross-Site Scripting (XSS)', reportData.vulnerabilities.xss],
+    ['SQL Injection', reportData.vulnerabilities.sqli],
+    ['JavaScript Injection', reportData.vulnerabilities.sqli],
+    ['AI Threat Detection', reportData.vulnerabilities.ai_detection],
+    ['Command Injection', reportData.vulnerabilities.command_injection],
+    ['Directory Traversal', reportData.vulnerabilities.directory_traversal],
+    ['Server Misconfiguration', reportData.vulnerabilities.server_misconfiguration]
+  ];
+  
+  doc.autoTable({
+    startY: yPos,
+    head: [['VULNERABILITY TEST', 'STATUS / FINDINGS']],
+    body: vulnData,
+    theme: 'grid',
+    styles: { 
+      fontSize: 9,
+      cellPadding: 3
+    },
+    headStyles: { 
+      fillColor: [50, 50, 50],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold'
+    },
+    columnStyles: {
+      0: { cellWidth: 80 },
+      1: { cellWidth: 95 }
+    },
+    didParseCell: function(data) {
+      if (data.section === 'body' && data.column.index === 1) {
+        const text = data.cell.text[0];
+        if (text.includes('Safe')) {
+          data.cell.styles.textColor = [0, 128, 0];
+          data.cell.styles.fontStyle = 'bold';
+        } else if (text.includes('DETECTED') || text.includes('OPEN')) {
+          data.cell.styles.textColor = [255, 0, 0];
+          data.cell.styles.fontStyle = 'bold';
+        } else if (text.includes('completed')) {
+          data.cell.styles.textColor = [0, 0, 255];
+        }
+      }
+    },
+    margin: { left: 15, right: 15 }
+  });
+  
+  // Footer on all pages with logo reference
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text('© SecureScan - Confidential Document', 15, 287);
+    doc.text(`Page ${i} of ${pageCount}`, 195, 287, { align: 'right' });
+  }
+  
+  // Save the PDF with branded filename
+  doc.save(`SecureScan_Report_${reportData.headers.host}_${new Date().getTime()}.pdf`);
+}
+</script>
+
+{% endblock %}
