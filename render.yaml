@@ -1,26 +1,19 @@
-# Render deployment configuration for SecureScan API
-# See https://render.com/docs/blueprint-spec for more info
+# Render deployment configuration for SecureScan
+# Free tier: Web service only (no PostgreSQL)
 
 services:
   - type: web
     name: securescan-api
     runtime: python
+    plan: free
     buildCommand: "./build.sh"
     startCommand: "gunicorn vulnerability_scanner.wsgi:application"
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.4"
-      - key: DEBUG
-        value: "False"
-      - key: DJANGO_ALLOWED_HOSTS
-        value: ".onrender.com"
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL
-        fromDatabase:
-          name: securescan-db
-          property: connectionString
-
-databases:
-  - name: securescan-db
-    plan: free
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
