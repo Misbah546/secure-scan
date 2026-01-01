@@ -1,6 +1,5 @@
-{% extends "main.html" %}
-{% block body_content %}
 <!DOCTYPE html>
+{% include 'header.html' %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -26,60 +25,126 @@
             color: #e0e0e0;
         }
 
-        /* Logo Header */
-        .logo-header {
+        .section {
+            margin: 20px auto;
+            padding: 40px;
             text-align: center;
-            margin-bottom: 40px;
-            padding-top: 30px;
-        }
-        
-        .logo-header img {
-            height: 80px;
-            filter: drop-shadow(0 0 10px rgba(0, 255, 65, 0.5));
-            margin-bottom: 15px;
-        }
-        
-        .logo-header h1 {
-            color: var(--neon-green);
-            font-size: 2.5rem;
-            text-transform: uppercase;
-            letter-spacing: 3px;
+            border-bottom: 1px solid #333;
         }
 
-        /* Rest of your existing styles remain the same */
-        /* --- MISSION SECTION --- */
+        h1, h2, h3 {
+            color: #fff;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        p {
+            color: var(--text-gray);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 10px auto;
+        }
+
         .mission-section {
             background: transparent;
             color: #fff;
-            padding: 60px 20px;
+        }
+        
+        .mission-section p {
+            color: var(--neon-green);
+            font-style: italic;
+            font-size: 1.3rem;
+        }
+
+        .about-section h2 {
+            color: var(--neon-blue);
+        }
+
+        .team-section {
+            padding: 40px 20px;
+        }
+
+        .team-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .team-member {
+            background-color: var(--card-bg);
+            color: var(--text-gray);
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 30px;
             text-align: center;
-            border-bottom: 1px solid #333;
-            box-shadow: none;
+            transition: transform 0.3s, border-color 0.3s;
         }
 
-        .mission-section h1 {
-            font-size: 3rem;
-            font-weight: bold;
+        .team-member:hover {
+            transform: translateY(-5px);
+            border-color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.1);
+        }
+
+        .team-member h5 {
+            font-size: 1.5rem;
             color: #fff;
-            text-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
-            animation: fadeIn 2s ease-in-out;
-            text-transform: uppercase;
         }
 
-        /* ... rest of your existing styles ... */
+        .team-member p strong {
+            color: var(--neon-green);
+            display: block;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
     </style>
 </head>
 <body>
-    <!-- Add this logo header at the top -->
-    <div class="logo-header">
-        <img src="https://i.postimg.cc/Xr0kw5Tb/Whats-App-Image-2025-12-30-at-1-36-47-PM.jpg" 
-             alt="SecureScan Logo">
-        <h1>About SecureScan</h1>
-    </div>
 
-    <div class="mission-section">
-        <h1>Our Mission</h1>
-        <p>"To Provide Comprehensive Website Vulnerability Scanning Solutions at Low Cost"</p>
+<div class="mission-section section">
+    <h1>Our Mission</h1>
+    <p>"To Provide Comprehensive Website Vulnerability Scanning Solutions at Low Cost"</p>
+</div>
+
+<div class="about-section section">
+    <h2>About Us</h2>
+    <p>Our project is designed to provide advanced, efficient, and user-friendly tools for detecting website
+        vulnerabilities. We aim to create secure web environments by identifying potential threats such as SQL
+        injection, XSS, RCE, and more. This collaborative effort is the result of dedicated participants
+        working together to deliver high-quality security solutions.</p>
+</div>
+
+<div class="team-section section">
+    <h2>Our Team</h2>
+    <div class="team-container">
+        <div class="team-member">
+            <h5>Ghania Faiz</h5>
+            <p><strong>Project Lead <br> Expert in Web Security and Architecture</strong></p>
+            <p>
+                As a Project Lead with extensive expertise in web security and architecture, I specialize in
+                ensuring robust, secure, and scalable solutions for complex web applications. My passion lies in
+                designing and implementing secure architectures that protect data and enhance system performance.
+            </p>
+        </div>
+        <div class="team-member">
+            <h5>Reeha Nadeem</h5>
+            <p><strong>Frontend & UI/UX Designer</strong></p>
+            <p>
+                As a passionate and creative Frontend Designer with expertise in UI/UX design, I am committed to
+                building seamless, user-friendly digital experiences. My focus is on crafting visually appealing,
+                responsive websites that prioritize functionality, accessibility, and intuitive user interfaces.
+            </p>
+        </div>
     </div>
-    
-    <!-- Rest of your existing content -->
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+{% include 'footer.html' %}

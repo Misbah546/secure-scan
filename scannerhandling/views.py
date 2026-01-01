@@ -1,4 +1,6 @@
 from django.shortcuts import render
+from django.core.mail import send_mail
+from django.conf import settings
 import requests
 import socket
 import time
@@ -6,10 +8,88 @@ import re
 import urllib.request
 import urllib.error
 from urllib.parse import urlparse
+from .models import Vulnerability, ContactMessage, Feedback
 
 # --- HOMEPAGE ---
 def home(request):
     return render(request, 'home.html')
+
+
+# --- ABOUT US PAGE ---
+def about_us(request):
+    return render(request, 'about_us.html')
+
+
+# --- CONTACT US PAGE ---
+def contact_us(request):
+    success_message = None
+    error_message = None
+    
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        subject = request.POST.get('subject')
+        message = request.POST.get('message')
+        
+        try:
+            # Save to database
+            ContactMessage.objects.create(
+                name=name,
+                email=email,
+                subject=subject,
+                message=message
+            )
+            
+            # Send email notification (optional)
+            try:
+                send_mail(
+                    subject=f"SecureScan Contact: {subject}",
+                    message=f"From: {name} ({email})\n\n{message}",
+                    from_email=settings.EMAIL_HOST_USER,
+                    recipient_list=[settings.EMAIL_HOST_USER],
+                    fail_silently=True,
+                )
+            except:
+                pass  # Email is optional
+            
+            success_message = "Thank you! Your message has been sent successfully."
+        except Exception as e:
+            error_message = f"Error sending message. Please try again."
+    
+    return render(request, 'contact_us.html', {
+        'success_message': success_message,
+        'error_message': error_message,
+    })
+
+
+# --- FEEDBACK PAGE ---
+def feedback(request):
+    error = None
+    
+    if request.method == 'POST':
+        vulnerability_id = request.POST.get('vulnerability_id')
+        feedback_text = request.POST.get('feedback')
+        
+        try:
+            vulnerability = Vulnerability.objects.get(id=vulnerability_id)
+            Feedback.objects.create(
+                vulnerability=vulnerability,
+                feedback_text=feedback_text
+            )
+            return render(request, 'feedback.html', {
+                'vulnerabilities': Vulnerability.objects.all(),
+                'success': True
+            })
+        except Vulnerability.DoesNotExist:
+            error = "Selected vulnerability not found."
+        except Exception as e:
+            error = f"Error submitting feedback: {str(e)}"
+    
+    vulnerabilities = Vulnerability.objects.all()
+    return render(request, 'feedback.html', {
+        'vulnerabilities': vulnerabilities,
+        'error': error
+    })
 
 # --- HELPER: PERFORM PORT SCAN ---
 def check_ports(hostname):
